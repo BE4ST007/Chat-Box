@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aether AI - Premium ChatBox</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Prism.js (Syntax Highlighting Theme) -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Markdown Parser (Marked) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+  <div class="app-container">
+    
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-container">
+          <div class="logo-glow"></div>
+          <i data-lucide="sparkles" class="logo-icon"></i>
+          <h1>Aether AI</h1>
+        </div>
+        <button id="close-sidebar-mobile" class="icon-btn mobile-only" aria-label="Close sidebar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      
+      <button id="new-chat-btn" class="primary-btn">
+        <i data-lucide="plus"></i>
+        <span>New Conversation</span>
+      </button>
+      
+      <div class="sidebar-scroll">
+        <div class="sidebar-section">
+          <div class="section-title">Conversations</div>
+          <div id="chat-history-list" class="chat-history-list">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Cloud Sync Section -->
+        <div class="sidebar-section" id="cloud-section">
+          <div class="section-title">Cloud Storage</div>
+          <div id="cloud-widget" class="cloud-widget">
+            <!-- Dynamically populated via JS -->
+          </div>
+        </div>
+      </div>
+      
+      <div class="sidebar-footer">
+        <button id="sidebar-settings-btn" class="footer-btn">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </button>
+        <button id="theme-toggle-btn" class="footer-btn">
+          <i data-lucide="moon" id="theme-icon"></i>
+          <span>Dark Mode</span>
+        </button>
+      </div>
+    </aside>
+    
+    <!-- Overlay for mobile sidebar -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    
+    <!-- Main Chat Window -->
+    <main class="main-chat">
+      <!-- Chat Header -->
+      <header class="chat-header">
+        <div class="header-left">
+          <button id="toggle-sidebar" class="icon-btn" aria-label="Toggle sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="chat-title-info">
+            <h2 id="active-chat-title">New Conversation</h2>
+            <div class="model-badge">
+              <span class="status-dot online"></span>
+              <span id="active-model-name">Gemini 2.5 Flash</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <button id="clear-chat-btn" class="icon-btn" title="Clear current chat">
+            <i data-lucide="trash-2"></i>
+          </button>
+          <button id="header-settings-btn" class="icon-btn" title="Settings">
+            <i data-lucide="sliders"></i>
+          </button>
+        </div>
+      </header>
+      
+      <!-- Messages Area -->
+      <div class="messages-container" id="messages-container">
+        <!-- Welcome Screen -->
+        <div class="welcome-screen" id="welcome-screen">
+          <div class="welcome-logo">
+            <div class="logo-pulse"></div>
+            <i data-lucide="bot"></i>
+          </div>
+          <h1>How can I help you today?</h1>
+          <p class="subtitle">Ask any question or kickstart a creative task. Powered by OpenRouter.</p>
+          
+          <div class="quick-starts">
+            <button class="quick-start-card" data-prompt="Explain quantum computing in simple terms.">
+              <i data-lucide="lightbulb" class="card-icon blue"></i>
+              <h3>Explain concepts</h3>
+              <p>Break down complex topics simply</p>
+            </button>
+            <button class="quick-start-card" data-prompt="Write a modern HTML and CSS landing page code.">
+              <i data-lucide="code" class="card-icon purple"></i>
+              <h3>Write code</h3>
+              <p>Generate clean, optimized snippets</p>
+            </button>
+            <button class="quick-start-card" data-prompt="Draft a polite email asking for a deadline extension.">
+              <i data-lucide="pen-tool" class="card-icon pink"></i>
+              <h3>Draft copy</h3>
+              <p>Write emails, stories, or essays</p>
+            </button>
+            <button class="quick-start-card" data-prompt="Suggest 5 creative team-building activities for a remote startup.">
+              <i data-lucide="brain-circuit" class="card-icon green"></i>
+              <h3>Brainstorm</h3>
+              <p>Generate ideas and strategies</p>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Messages will be appended here -->
+      </div>
+      
+      <!-- Input Panel -->
+      <footer class="chat-input-panel">
+        <div class="input-glow"></div>
+        <div class="input-wrapper">
+          <textarea id="chat-textarea" placeholder="Type a message..." rows="1"></textarea>
+          
+          <div class="input-actions">
+            <div class="left-actions">
+              <div class="model-select-compact">
+                <i data-lucide="cpu" class="icon-small"></i>
+                <select id="compact-model-select">
+                  <option value="google/gemini-2.5-flash">Gemini 2.5 Flash</option>
+                  <option value="meta-llama/llama-3-8b-instruct:free">Llama 3 8B (Free)</option>
+                  <option value="mistralai/mistral-7b-instruct:free">Mistral 7B (Free)</option>
+                  <option value="deepseek/deepseek-chat">DeepSeek Chat</option>
+                  <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+                </select>
+              </div>
+            </div>
+            
+            <button id="send-btn" class="send-btn" aria-label="Send message" disabled>
+              <i data-lucide="arrow-up"></i>
+            </button>
+          </div>
+        </div>
+        <div class="input-footer-text">
+          Aether AI can make mistakes. Verify important info.
+        </div>
+      </footer>
+    </main>
+    
+    <!-- Settings Modal -->
+    <div class="modal-backdrop" id="settings-modal">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">
+            <i data-lucide="sliders" class="header-icon"></i>
+            <h2>Configuration Settings</h2>
+          </div>
+          <button id="close-modal" class="icon-btn" aria-label="Close modal">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        
+        <div class="modal-body">
+          <!-- API Key Section -->
+          <div class="setting-group">
+            <label for="api-key-input">OpenRouter API Key</label>
+            <div class="password-input-wrapper">
+              <input type="password" id="api-key-input" placeholder="sk-or-v1-...">
+              <button id="toggle-key-visibility" class="icon-btn" type="button" title="Toggle visibility">
+                <i data-lucide="eye"></i>
+              </button>
+            </div>
+            <p class="help-text">Enter your OpenRouter API Key. It is stored locally in your browser cache.</p>
+          </div>
+          
+          <!-- Supabase Config Section -->
+          <div class="setting-group border-top-divider pt-3">
+            <label>Supabase Cloud Storage (Optional)</label>
+            <div class="mb-2">
+              <label for="supabase-url-input" class="sub-label">Supabase URL</label>
+              <input type="text" id="supabase-url-input" placeholder="https://your-project.supabase.co">
+            </div>
+            <div>
+              <label for="supabase-key-input" class="sub-label">Supabase Anon Key</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="supabase-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+                <button id="toggle-supabase-key-visibility" class="icon-btn" type="button" title="Toggle visibility">
+                  <i data-lucide="eye"></i>
+                </button>
+              </div>
+            </div>
+            <p class="help-text">Connect to Supabase for multi-device cloud storage. Leave blank to run purely in browser memory.</p>
+          </div>
+          
+          <!-- Model Selection -->
+          <div class="setting-group">
+            <label for="modal-model-select">Selected AI Model</label>
+            <select id="modal-model-select" class="form-select">
+              <option value="google/gemini-2.5-flash">Google: Gemini 2.5 Flash (Recommended)</option>
+              <option value="google/gemini-2.5-pro">Google: Gemini 2.5 Pro</option>
+              <option value="meta-llama/llama-3-8b-instruct:free">Llama 3 8B Instruct (Free)</option>
+              <option value="mistralai/mistral-7b-instruct:free">Mistral 7B Instruct (Free)</option>
+              <option value="deepseek/deepseek-chat">DeepSeek: DeepSeek Chat</option>
+              <option value="openai/gpt-4o-mini">OpenAI: GPT-4o Mini</option>
+              <option value="openai/gpt-4o">OpenAI: GPT-4o</option>
+              <option value="anthropic/claude-3.5-sonnet">Anthropic: Claude 3.5 Sonnet</option>
+            </select>
+            <button id="refresh-models-btn" class="secondary-btn btn-sm mt-2">
+              <i data-lucide="refresh-cw" class="icon-spin-hover"></i>
+              <span>Refresh Available Models</span>
+            </button>
+          </div>
+
+          <!-- Custom System Prompt -->
+          <div class="setting-group">
+            <label for="system-prompt-input">System Prompt / Persona</label>
+            <textarea id="system-prompt-input" rows="3" placeholder="You are a helpful, friendly, and knowledgeable AI assistant."></textarea>
+            <p class="help-text">Instruct the AI on how it should behave and format its answers.</p>
+          </div>
+          
+          <!-- Temperature Slider -->
+          <div class="setting-group">
+            <div class="slider-header">
+              <label for="temperature-input">Creativity (Temperature)</label>
+              <span id="temperature-value">0.7</span>
+            </div>
+            <input type="range" id="temperature-input" min="0" max="2" step="0.1" value="0.7" class="slider">
+            <div class="slider-labels">
+              <span>Precise (0.0)</span>
+              <span>Balanced (0.7)</span>
+              <span>Creative (1.5+)</span>
+            </div>
+          </div>
+
+          <!-- Max Tokens Slider -->
+          <div class="setting-group">
+            <div class="slider-header">
+              <label for="max-tokens-input">Max Response Length (Tokens)</label>
+              <span id="max-tokens-value">4000</span>
+            </div>
+            <input type="range" id="max-tokens-input" min="256" max="16000" step="256" value="4000" class="slider">
+            <div class="slider-labels">
+              <span>Short (256)</span>
+              <span>Medium (4000)</span>
+              <span>Long (16000)</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="modal-footer">
+          <button id="reset-settings-btn" class="danger-btn">
+            Reset Defaults
+          </button>
+          <button id="save-settings-btn" class="primary-btn">
+            Save Configuration
+          </button>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  
+  <!-- Prism.js (Syntax Highlighting JS) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  
+  <!-- Custom Logic -->
+  <script src="app.js" type="module"></script>
+</body>
+</html>
